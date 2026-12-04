@@ -109,6 +109,7 @@ extend-ignore = ["E501"]  # line length not enforced; existing code has many lon
 extend-select = ["TID251", "TID253", "ICN"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
+"factormodels".msg = "Add the factor model in a downstream composition; this package does not depend on FactorModels."
 # A1: bbg-fetch is a leaf. blpapi only, no stack dependencies in either direction.
 "qis".msg = "A1: bbg-fetch is a leaf with no stack dependencies."
 "optimalportfolios".msg = "A1: bbg-fetch is a leaf with no stack dependencies."
