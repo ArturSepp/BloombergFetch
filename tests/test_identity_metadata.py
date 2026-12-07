@@ -10,7 +10,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 CANONICAL_DESCRIPTION = (
     "Bloomberg Desktop API request/response data in pandas DataFrames for quantitative research"
 )
-DOCUMENTATION_URL = "https://bloombergfetch.readthedocs.io"
+DOCUMENTATION_URL = "https://bloombergfetch.readthedocs.io/en/latest/"
 
 
 def _read(relative_path: str) -> str:

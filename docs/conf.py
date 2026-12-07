@@ -30,7 +30,7 @@ exclude_patterns = ["_build"]
 templates_path = ["_templates"]
 
 html_theme = "furo"
-html_title = f"bbg-fetch {release} - Bloomberg data in pandas DataFrames"
+html_title = "Bloomberg data in Python with bbg-fetch and pandas"
 
 
 # Each channel describes its own source revision and keeps its canonical URL.

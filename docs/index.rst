@@ -1,9 +1,11 @@
 .. meta::
-   :description: Bloomberg Desktop API request/response data in pandas DataFrames for quantitative research.
+   :description: Get Bloomberg data into pandas with the Desktop API. Use BDP for reference fields, BDH for price history, and BDS for bulk data such as index members.
    :google-site-verification: cddUZk3Gsd1MySw42Rwuq_rMzUDcMNkJWekObx-QS9Y
 
-bbg-fetch
-=========
+.. _bbg-fetch:
+
+Bloomberg data in Python with bbg-fetch and pandas
+==================================================
 
 Author: `Artur Sepp <https://github.com/ArturSepp>`_ / First recorded:
 `2026-08-16 <https://github.com/ArturSepp/BloombergFetch/commit/0832b666ead0e2b695113beb98f3428f051ee150>`_.
@@ -11,12 +13,15 @@ Author: `Artur Sepp <https://github.com/ArturSepp>`_ / First recorded:
 Implemented in `bbg-fetch <https://github.com/ArturSepp/BloombergFetch>`_.
 Software citation: `CITATION.cff <https://github.com/ArturSepp/BloombergFetch/blob/main/CITATION.cff>`_.
 
-Bloomberg Desktop API request/response data in pandas DataFrames for quantitative research.
+Use the Bloomberg Desktop API from Python to retrieve data as pandas DataFrames.
+BDP returns reference fields such as a stock's last price, BDH returns historical
+observations, and BDS returns bulk data such as the members of an index.
 
-It wraps BDP-, BDH-, and BDS-style requests and selected research workflows.
-Live requests require a running Bloomberg Terminal, suitable entitlements, and
-Bloomberg's separately installed ``blpapi``. Streaming and intraday
-subscriptions are outside this project's scope.
+:doc:`Install Bloomberg's Python API and bbg-fetch <installation>`, then try the
+:doc:`BDP, BDH and BDS examples <task_request_data>`. Live requests require a
+signed-in Bloomberg Terminal on the same Windows machine and permission to read
+the requested securities and fields. The package supports request/response data.
+Streaming and intraday subscriptions are outside its scope.
 
 Task guides
 -----------

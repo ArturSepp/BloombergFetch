@@ -1,8 +1,10 @@
 .. meta::
-   :description: Install bbg-fetch and Bloomberg blpapi, then check Desktop API prerequisites.
+   :description: Install Bloomberg blpapi and bbg-fetch on Windows and check both imports without opening a Terminal. Live data requires a signed-in Terminal and data entitlements.
 
-Installation and connection prerequisites
-=========================================
+.. _installation-and-connection-prerequisites:
+
+Install Bloomberg blpapi and bbg-fetch on Windows
+=================================================
 
 Author: `Artur Sepp <https://github.com/ArturSepp>`_ / First recorded:
 `2026-08-16 <https://github.com/ArturSepp/BloombergFetch/commit/0832b666ead0e2b695113beb98f3428f051ee150>`_.
@@ -10,55 +12,41 @@ Author: `Artur Sepp <https://github.com/ArturSepp>`_ / First recorded:
 Implemented in `bbg-fetch <https://github.com/ArturSepp/BloombergFetch>`_.
 Software citation: `CITATION.cff <https://github.com/ArturSepp/BloombergFetch/blob/main/CITATION.cff>`_.
 
-What you need
--------------
+Use Python 3.10 or newer. You can install both packages and check the imports
+with Bloomberg Professional closed. To request data, sign in to Bloomberg
+Professional on the same Windows machine with the required data entitlements.
 
-``bbg-fetch`` supports Python 3.10 and newer. The documented live workflow is
-for Windows with Bloomberg Professional running on the same machine. Access to
-data depends on the logged-in user's Bloomberg entitlements; the package does
-not provide credentials or market data.
+.. _what-you-need:
+.. _install-bloomberg-s-python-api:
+.. _install-bbg-fetch:
 
-A Terminal is not needed for the deterministic installation check, but
-Bloomberg's Python package must still be importable because ``bbg_fetch`` loads
-the request layer at import time.
+Install both packages and check the imports
+-------------------------------------------
 
-Install Bloomberg's Python API
-------------------------------
-
-Bloomberg distributes ``blpapi`` through its own package index. In a fresh
-virtual environment, run:
+In a fresh Python environment, install ``blpapi`` from Bloomberg's package index
+and ``bbg-fetch`` from PyPI. Run all three commands with the same interpreter.
 
 .. code-block:: powershell
 
    python -m pip install --index-url=https://blpapi.bloomberg.com/repository/releases/python/simple/ blpapi
+   python -m pip install bbg-fetch
+   python -c "import blpapi, bbg_fetch; print(bbg_fetch.__version__)"
 
-If a corporate proxy blocks that index, download a wheel from the same official
-index in an approved browser session and install the local file:
+The last command prints the installed ``bbg-fetch`` version. If it raises
+``No module named blpapi``, see :doc:`troubleshooting`. Once both imports work,
+continue with the :doc:`public API check without a Terminal <first_success>`.
+
+If a corporate proxy blocks Bloomberg's package index, download a compatible
+wheel from the same official index and install the local file, then continue
+with the ``bbg-fetch`` installation and import check above.
 
 .. code-block:: powershell
 
    python -m pip install C:\path\to\blpapi-wheel.whl
 
 See Bloomberg's `API Library
-<https://professional.bloomberg.com/support/api-library/>`_ for the current
-distribution and platform guidance.
-
-Install bbg-fetch
------------------
-
-.. code-block:: powershell
-
-   python -m pip install bbg-fetch
-
-Verify the imports and package version:
-
-.. code-block:: powershell
-
-   python -c "import blpapi, bbg_fetch; print(bbg_fetch.__version__)"
-
-This proves that the packages import. It does not prove that a Bloomberg
-session or a particular entitlement is available. Continue with
-:doc:`first_success` for the terminal-free public-API check.
+<https://professional.bloomberg.com/support/api-library/>`_ for distribution
+and platform guidance.
 
 Live Desktop API boundary
 -------------------------

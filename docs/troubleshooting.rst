@@ -1,8 +1,10 @@
 .. meta::
-   :description: Diagnose bbg-fetch installation, Bloomberg session, entitlement, field, and empty-response failures.
+   :description: Fix “No module named blpapi” and Bloomberg Desktop API connection failures on localhost:8194. Check session startup, field permissions, and empty responses.
 
-Troubleshooting
-===============
+.. _troubleshooting:
+
+Fix Bloomberg blpapi import and Desktop API connection errors
+=============================================================
 
 Author: `Artur Sepp <https://github.com/ArturSepp>`_ / First recorded:
 `2026-08-16 <https://github.com/ArturSepp/BloombergFetch/commit/0832b666ead0e2b695113beb98f3428f051ee150>`_.
