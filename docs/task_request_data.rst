@@ -1,8 +1,10 @@
 .. meta::
-   :description: Request Bloomberg reference, historical, and bulk data with bbg-fetch and understand the exact pandas shapes.
+   :description: Use bbg-fetch to get stock reference fields with BDP, S&P 500 price history with BDH, and index members with BDS. See the pandas output for each request.
 
-Request reference, historical, and bulk data
-=============================================
+.. _request-reference-historical-and-bulk-data:
+
+Bloomberg BDP, BDH and BDS in Python with pandas examples
+=========================================================
 
 Author: `Artur Sepp <https://github.com/ArturSepp>`_ / First recorded:
 `2026-08-16 <https://github.com/ArturSepp/BloombergFetch/commit/052302be6891af03499d9e20c740c5921bebf457>`_.
@@ -26,6 +28,42 @@ Complete :doc:`task_install_connect_diagnose`. Every example below is a live
 Desktop API request and depends on the logged-in user's security and field
 entitlements. Verify field mnemonics in Bloomberg Professional. The examples
 print only shape and schema.
+
+Minimal live example
+--------------------
+
+.. code-block:: python
+
+   import pandas as pd
+
+   import bbg_fetch
+
+   end = pd.Timestamp.today().normalize()
+   start = end - pd.Timedelta(days=10)
+
+   try:
+       reference = bbg_fetch.bdp(
+           ["AAPL US Equity", "MSFT US Equity"],
+           ["PX_LAST", "SECURITY_NAME"],
+       )
+       history = bbg_fetch.bdh(
+           "SPX Index",
+           "PX_LAST",
+           start_date=start,
+           end_date=end,
+       )
+       members = bbg_fetch.bds("SPX Index", "INDX_MEMBERS")
+
+       print("reference", reference.shape, reference.columns.to_list())
+       print("history", history.shape, history.columns.names)
+       print("bulk", members.shape, members.columns.to_list())
+   finally:
+       bbg_fetch.disconnect()
+
+When entitled, ``reference`` has shape ``(2, 2)`` and normalized columns;
+``history`` has an observation-dependent row count and one two-level column;
+``members`` has an index-length and schema determined by Bloomberg's current
+bulk dataset. These are shape assertions, not promises about returned values.
 
 Choose the request layer
 ------------------------
@@ -77,42 +115,6 @@ Exact output contracts
    Bulk sub-element names are lowercased and spaces or hyphens become
    underscores. If no bulk rows arrive, the result is an empty DataFrame with
    no guaranteed columns.
-
-Minimal live example
---------------------
-
-.. code-block:: python
-
-   import pandas as pd
-
-   import bbg_fetch
-
-   end = pd.Timestamp.today().normalize()
-   start = end - pd.Timedelta(days=10)
-
-   try:
-       reference = bbg_fetch.bdp(
-           ["AAPL US Equity", "MSFT US Equity"],
-           ["PX_LAST", "SECURITY_NAME"],
-       )
-       history = bbg_fetch.bdh(
-           "SPX Index",
-           "PX_LAST",
-           start_date=start,
-           end_date=end,
-       )
-       members = bbg_fetch.bds("SPX Index", "INDX_MEMBERS")
-
-       print("reference", reference.shape, reference.columns.to_list())
-       print("history", history.shape, history.columns.names)
-       print("bulk", members.shape, members.columns.to_list())
-   finally:
-       bbg_fetch.disconnect()
-
-When entitled, ``reference`` has shape ``(2, 2)`` and normalized columns;
-``history`` has an observation-dependent row count and one two-level column;
-``members`` has an index-length and schema determined by Bloomberg's current
-bulk dataset. These are shape assertions, not promises about returned values.
 
 Adjustments, overrides, and dates
 ---------------------------------

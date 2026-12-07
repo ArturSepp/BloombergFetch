@@ -68,7 +68,7 @@ audit = [
 [project.urls]
 Homepage = "https://github.com/ArturSepp/BloombergFetch"
 Repository = "https://github.com/ArturSepp/BloombergFetch"
-Documentation = "https://bloombergfetch.readthedocs.io"
+Documentation = "https://bloombergfetch.readthedocs.io/en/latest/"
 Issues = "https://github.com/ArturSepp/BloombergFetch/issues"
 Changelog = "https://github.com/ArturSepp/BloombergFetch/blob/main/CHANGELOG.md"
 
