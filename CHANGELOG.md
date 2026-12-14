@@ -7,6 +7,17 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.2.3] - 2026-12-14
+
+### Added
+
+- Added eight source-checkout examples for fetching HYG and TLT inputs,
+  regional option chains and conventions, and historical SX5E data.
+
+### Changed
+
+- Expanded the Bloomberg Python setup guide, request examples and troubleshooting tips.
+
 ### Fixed
 
 - `bdp`, `bdh` and `bds` now raise `RuntimeError` for Bloomberg request-level
