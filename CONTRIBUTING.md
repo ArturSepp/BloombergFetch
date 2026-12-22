@@ -97,7 +97,7 @@ session; do not mock the terminal to move them into ordinary CI. Source-checkout
 Build documentation with the same warning gate used in CI:
 
 ```bash
-uv sync --locked --extra docs
+uv sync --python 3.13 --locked --extra docs
 uv pip install --python .venv --index-url=https://blpapi.bloomberg.com/repository/releases/python/simple/ blpapi
 uv run --no-sync python -m sphinx -E -W --keep-going -b html docs docs/_build/html
 uv run --no-sync python -m sphinx -E -W -b linkcheck docs docs/_build/linkcheck
