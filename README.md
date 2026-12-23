@@ -5,6 +5,8 @@
 Implemented in [bbg-fetch](https://github.com/ArturSepp/BloombergFetch).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/BloombergFetch/blob/main/CITATION.cff).
 
+[Publications and BibTeX](https://artursepp.github.io/ArturSepp/publications/?utm_source=github&utm_medium=readme&utm_campaign=BloombergFetch&utm_content=publications) · [Research, talks and slides](https://artursepp.com/research/?utm_source=github&utm_medium=readme&utm_campaign=BloombergFetch&utm_content=research)
+
 **Bloomberg Desktop API request/response data in pandas DataFrames for quantitative research.**
 
 It wraps BDP-, BDH-, and BDS-style requests and selected research workflows. Live requests require
