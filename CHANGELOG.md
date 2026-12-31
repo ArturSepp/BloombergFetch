@@ -7,6 +7,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-31
+
+When a request contains only bulk fields, `bdp` now keeps the security row
+and returns `NaN` for each bulk field. Previously, the row disappeared.
+The warning still directs callers to `bds` for the bulk data.
+
 ## [3.3.0] - 2026-12-31
 
 `fetch_fields_timeseries_per_ticker`, `fetch_vol_timeseries`, `fetch_vol_surface`,

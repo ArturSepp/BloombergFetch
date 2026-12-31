@@ -1,6 +1,10 @@
 """Request-level Bloomberg failures must never become empty market data."""
 import logging
+import math
+from types import SimpleNamespace
+
 import pytest
+
 from bbg_fetch import _blp_api as api
 
 
@@ -91,3 +95,26 @@ def test_log_field_exceptions(caplog: pytest.LogCaptureFixture,
         api._log_field_exceptions(security, "TEST")
     expected = [(logging.WARNING, f"Field error for TEST / {field}: invalid") for field in ("A", "B")]
     assert [(record.levelno, record.getMessage()) for record in caplog.records] == (expected if present else [])
+
+
+def test_bdp_bulk_only_preserves_security_row(caplog: pytest.LogCaptureFixture) -> None:
+    """A bulk field still gets a missing scalar slot and a warning to use bds."""
+    class Security(Message):
+        def getElementAsString(self, name: str) -> str:
+            return self.getElement(name)
+
+    bulk = SimpleNamespace(name=lambda: "BULK_FIELD", isArray=lambda: True)
+    fields = SimpleNamespace(numElements=lambda: 1, getElement=[bulk].__getitem__)
+    security = Security({"security": "TEST", "fieldData": fields})
+    securities = SimpleNamespace(numValues=lambda: 1, getValueAsElement=[security].__getitem__)
+    message = Message({"securityData": securities})
+
+    with caplog.at_level(logging.WARNING, logger=api.__name__):
+        frame = api._bdp_frame(["TEST"], ["BULK_FIELD"], [message])
+
+    assert frame.index.tolist() == ["TEST"]
+    assert frame.columns.tolist() == ["bulk_field"]
+    assert math.isnan(frame.at["TEST", "bulk_field"])
+    assert caplog.record_tuples == [
+        (api.__name__, logging.WARNING, "BULK_FIELD is a bulk field for TEST; request it with bds")
+    ]

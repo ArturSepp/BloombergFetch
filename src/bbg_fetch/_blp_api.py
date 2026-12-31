@@ -248,9 +248,16 @@ def bdp(tickers: Union[str, Sequence[str]],
 
     _set_overrides(request, overrides)
     session.sendRequest(request)
+    return _bdp_frame(tickers_list, flds_list, _collect_responses(session))
 
+
+def _bdp_frame(tickers_list: Sequence[str],
+               flds_list: Sequence[str],
+               messages: Sequence[blpapi.Message],
+               ) -> pd.DataFrame:
+    """Shape reference data responses into the requested scalar columns."""
     records: Dict[str, Dict[str, Any]] = {t: {} for t in tickers_list}
-    for msg in _collect_responses(session):
+    for msg in messages:
         sec_data_array = msg.getElement("securityData")
         for i in range(sec_data_array.numValues()):
             sec_data = sec_data_array.getValueAsElement(i)
@@ -269,6 +276,8 @@ def bdp(tickers: Union[str, Sequence[str]],
                 name = str(elem.name())
                 if elem.isArray():
                     logger.warning("%s is a bulk field for %s; request it with bds", name, ticker)
+                    # pandas drops empty records when every requested field is bulk.
+                    row[_normalize_name(name)] = np.nan
                     continue
                 row[_normalize_name(name)] = _element_to_value(elem)
             if ticker in records:
