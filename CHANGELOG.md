@@ -40,6 +40,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Require Docutils 0.23.1 or later to address CVE-2026-144963 and CVE-2026-144966.
   Documentation builds use Python 3.13. Runtime Python support is unchanged.
 
+### Removed
+
+- Moved `fetch_hyg_inputs.py`, `fetch_tlt_inputs.py`, `fetch_tlt_economic_inputs.py`,
+  `fetch_regional_chains.py`, `fetch_regional_conventions.py`, `fetch_regional_coverage.py`,
+  `fetch_sx5e_monthly.py` and `fetch_sx5e_historical_pilot.py` from `examples/` to an
+  untracked project workspace.
+
 ## [3.2.3] - 2026-12-14
 
 ### Added
