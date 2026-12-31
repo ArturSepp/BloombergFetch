@@ -1,4 +1,5 @@
 """Request-level Bloomberg failures must never become empty market data."""
+import logging
 import pytest
 from bbg_fetch import _blp_api as api
 
@@ -65,3 +66,28 @@ def test_timeout_keeps_partial_evidence():
     with pytest.raises(TimeoutError) as info:
         api._collect_responses(session,timeout_ms=5)
     assert info.value.partial_messages==[data]
+
+
+@pytest.mark.parametrize("present", [True, False])
+def test_log_field_exceptions(caplog: pytest.LogCaptureFixture,
+                              present: bool,
+                              ) -> None:
+    """Log each field error separately and stay silent for an absent array."""
+    class FieldError(Message):
+        def getElementAsString(self, name: str) -> str:
+            return self.getElement(name)
+
+    errors = [FieldError({"fieldId": field, "errorInfo": "invalid"}) for field in ("A", "B")]
+
+    class FieldExceptions:
+        def numValues(self) -> int:
+            return len(errors)
+
+        def getValueAsElement(self, index: int) -> FieldError:
+            return errors[index]
+
+    security = Message({"fieldExceptions": FieldExceptions()} if present else {})
+    with caplog.at_level(logging.WARNING, logger=api.__name__):
+        api._log_field_exceptions(security, "TEST")
+    expected = [(logging.WARNING, f"Field error for TEST / {field}: invalid") for field in ("A", "B")]
+    assert [(record.levelno, record.getMessage()) for record in caplog.records] == (expected if present else [])

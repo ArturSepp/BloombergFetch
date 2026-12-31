@@ -219,18 +219,15 @@ def fetch_fields_timeseries_per_ticker(ticker: str,
     -------
     pd.DataFrame or None
         DatetimeIndex, sorted ascending. Columns appear in the order requested
-        in ``fields``. Returns ``None`` on Bloomberg error or if the response
-        cannot be parsed.
+        in ``fields``. Returns ``None`` only if the column level cannot be
+        dropped. Exceptions from ``bdh`` propagate to the caller.
     """
     if end_date is None:
         end_date = pd.Timestamp.now()
-    try:
-        # get bloomberg data adjusted for splits and divs
-        field_data = bdh(ticker, fields, start_date, end_date,
-                         CshAdjNormal=CshAdjNormal, CshAdjAbnormal=CshAdjAbnormal, CapChg=CapChg)
-    except Exception:
-        warnings.warn(f"could not get field_data for ticker={ticker}")
-        return None
+    field_data = bdh(ticker, fields, start_date, end_date,
+                     CshAdjNormal=CshAdjNormal,
+                     CshAdjAbnormal=CshAdjAbnormal,
+                     CapChg=CapChg)
 
     try:
         field_data.columns = field_data.columns.droplevel(0)  # eliminate multiindex
@@ -308,7 +305,8 @@ def fetch_active_futures(generic_ticker: str = 'ES1 Index',
         Generic number for the front contract. Front and second contracts
         returned will be (first_gen, first_gen + 1).
     max_attempts : int
-        Number of times to retry a failed Bloomberg call before giving up.
+        Maximum attempts per contract for empty results or timeouts.
+        Other request errors propagate immediately.
 
     Returns
     -------
@@ -325,10 +323,17 @@ def fetch_active_futures(generic_ticker: str = 'ES1 Index',
     for aticker in atickers:
         price_data = None
         for attempt in range(1, max_attempts + 1):
-            price_data = fetch_fields_timeseries_per_ticker(
-                ticker=aticker, fields=['PX_LAST'],
-                CshAdjNormal=False, CshAdjAbnormal=False, CapChg=False,
-                start_date=start_date, end_date=end_date)
+            try:
+                price_data = fetch_fields_timeseries_per_ticker(
+                    ticker=aticker,
+                    fields=['PX_LAST'],
+                    CshAdjNormal=False,
+                    CshAdjAbnormal=False,
+                    CapChg=False,
+                    start_date=start_date,
+                    end_date=end_date)
+            except TimeoutError:
+                price_data = None
             if price_data is not None and not price_data.empty:
                 break
             if attempt < max_attempts:
@@ -735,9 +740,13 @@ def fetch_tickers_from_isins(isins: Sequence[str] = ('US88160R1014', 'IL00651009
     =BDP(A2,"EQY_PRIM_SECURITY_COMP_EXCH") => US
     """
     tickers = {f"/ISIN/{x}": x for x in isins}
-    df = bdp(list(tickers.keys()), ["parsekyable_des", "eqy_prim_security_comp_exch"])
+    fields = ["parsekyable_des", "eqy_prim_security_comp_exch"]
+    df = bdp(list(tickers.keys()), fields)
     df.index = df.index.map(tickers)  # map back to isins  need to sort back to isins order
-    df = df.reindex(index=isins)
+    df = df.reindex(index=isins, columns=fields)
+    unresolved = df.index[df.isna().any(axis=1)]
+    if len(unresolved):
+        raise ValueError(f"unresolved ISINs: {unresolved.to_list()}")
     # replace default country with exchange
     tickers = []
     for ticker_, exchange in zip(df["parsekyable_des"].to_list(), df["eqy_prim_security_comp_exch"].to_list()):

@@ -329,13 +329,18 @@ def recover_option_forward(option_chain: pd.DataFrame,
     Raises
     ------
     ValueError
-        If year_fraction is not positive, fewer than three strikes are quoted on both
-        legs, or the fitted parity slope is non-negative.
+        If year_fraction is not positive, a leg repeats a strike, fewer than three
+        strikes are quoted on both legs, or the fitted parity slope is non-negative.
     """
     if year_fraction <= 0.0:
         raise ValueError(f"year_fraction must be positive, got {year_fraction!r}")
 
     calls, puts = _split_option_legs(option_chain=option_chain, price_source=price_source)
+    repeated_calls = calls.index[calls.index.duplicated()].unique().to_list()
+    repeated_puts = puts.index[puts.index.duplicated()].unique().to_list()
+    if repeated_calls or repeated_puts:
+        raise ValueError(f"strike listed more than once in a leg: calls {repeated_calls}, "
+                         f"puts {repeated_puts}; keep one option per strike and leg")
     common = calls.index.intersection(puts.index)
     if len(common) < 3:
         raise ValueError(f"need at least 3 strikes quoted on both legs, got {len(common)}")

@@ -14,7 +14,17 @@ import datetime
 import threading
 from typing import Any, Dict, List, Optional, Sequence, Union
 
-import blpapi
+try:
+    import blpapi
+except ModuleNotFoundError as error:
+    if error.name != "blpapi":
+        raise
+    raise ModuleNotFoundError(
+        "bbg-fetch needs Bloomberg's blpapi package, which is not on PyPI. Install it with: "
+        "python -m pip install --index-url=https://blpapi.bloomberg.com/repository/releases/python/simple/ blpapi",
+        name="blpapi",
+    ) from error
+
 import numpy as np
 import pandas as pd
 
@@ -116,6 +126,17 @@ def _element_to_value(elem: blpapi.Element) -> Any:
         return None
 
 
+def _log_field_exceptions(sec_data: blpapi.Element, ticker: str) -> None:
+    """Log each field error without discarding the security's valid fields."""
+    if not sec_data.hasElement("fieldExceptions"):
+        return
+    errors = sec_data.getElement("fieldExceptions")
+    for index in range(errors.numValues()):
+        entry = errors.getValueAsElement(index)
+        logger.warning("Field error for %s / %s: %s", ticker,
+                       entry.getElementAsString("fieldId"), entry.getElement("errorInfo"))
+
+
 def _set_overrides(request: blpapi.Request, overrides: Dict[str, Any]) -> None:
     """Append override key-value pairs to a blpapi request."""
     if not overrides:
@@ -213,6 +234,7 @@ def bdp(tickers: Union[str, Sequence[str]],
         for i in range(sec_data_array.numValues()):
             sec_data = sec_data_array.getValueAsElement(i)
             ticker = sec_data.getElementAsString("security")
+            _log_field_exceptions(sec_data, ticker)
 
             if sec_data.hasElement("securityError"):
                 logger.warning("Security error for %s: %s",
@@ -225,6 +247,7 @@ def bdp(tickers: Union[str, Sequence[str]],
                 elem = field_data.getElement(j)
                 name = str(elem.name())
                 if elem.isArray():
+                    logger.warning("%s is a bulk field for %s; request it with bds", name, ticker)
                     continue
                 row[_normalize_name(name)] = _element_to_value(elem)
             if ticker in records:
@@ -299,6 +322,7 @@ def bdh(tickers: Union[str, Sequence[str]],
     for msg in _collect_responses(session):
         sec_data = msg.getElement("securityData")
         ticker = sec_data.getElementAsString("security")
+        _log_field_exceptions(sec_data, ticker)
 
         if sec_data.hasElement("securityError"):
             logger.warning("Security error for %s: %s",
@@ -396,6 +420,7 @@ def bds(tickers: Union[str, Sequence[str]],
         for i in range(sec_data_array.numValues()):
             sec_data = sec_data_array.getValueAsElement(i)
             ticker = sec_data.getElementAsString("security")
+            _log_field_exceptions(sec_data, ticker)
 
             if sec_data.hasElement("securityError"):
                 logger.warning("Security error for %s: %s",

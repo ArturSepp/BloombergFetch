@@ -132,6 +132,16 @@ def test_recover_option_forward():
         recover_option_forward(chain.iloc[:4], spot=_S, year_fraction=_T)   # < 3 both-leg strikes
 
 
+@pytest.mark.parametrize("row, leg", [(0, "calls"), (1, "puts")])
+def test_recover_option_forward_duplicate_strike(row: int, leg: str) -> None:
+    """A repeated quote on either leg must identify the offending strike."""
+    chain = _synthetic_chain()
+    repeated = pd.concat([chain, chain.iloc[[row]]])
+    with pytest.raises(ValueError) as raised:
+        recover_option_forward(repeated, spot=_S, year_fraction=_T)
+    assert f"{leg} [1005.0]" in str(raised.value)
+
+
 # ---- fetch_option_chain / run (stubbed Bloomberg) -------------------------------------
 
 def test_fetch_option_chain_grid(stub_bbg):

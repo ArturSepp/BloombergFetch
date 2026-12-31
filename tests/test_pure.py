@@ -5,6 +5,9 @@ depend on a Bloomberg Terminal: ticker parsing, field-name normalization,
 input coercion, and the public import surface.
 """
 
+import numpy as np
+import pandas as pd
+import pytest
 import bbg_fetch
 from importlib.metadata import version
 from bbg_fetch import contract_to_instrument, instrument_to_active_ticker
@@ -13,6 +16,31 @@ from bbg_fetch._blp_api import _as_list, _normalize_name
 
 def test_version():
     assert bbg_fetch.__version__ == version("bbg-fetch")
+
+
+@pytest.mark.parametrize("missing", [(), (0,), (1,), (0, 1)])
+def test_resolve_isins(monkeypatch: pytest.MonkeyPatch,
+                       missing: tuple[int, ...],
+                       ) -> None:
+    """Report every unresolved ISIN and preserve fully resolved results."""
+    isins = ["FIRST", "SECOND"]
+
+    def reference(tickers: list[str], fields: list[str]) -> pd.DataFrame:
+        frame = pd.DataFrame([["IBM US Equity", "US"]] * 2,
+                             columns=fields,
+                             index=tickers)
+        for row in missing:
+            frame.iat[row, row] = np.nan
+        return frame
+
+    monkeypatch.setattr("bbg_fetch.core.bdp", reference)
+    if missing:
+        with pytest.raises(ValueError) as raised:
+            bbg_fetch.fetch_tickers_from_isins(isins)
+        for row, isin in enumerate(isins):
+            assert (isin in str(raised.value)) == (row in missing)
+    else:
+        assert bbg_fetch.fetch_tickers_from_isins(isins) == ["IBM US Equity", "IBM US Equity"]
 
 
 def test_contract_to_instrument():

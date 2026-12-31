@@ -7,6 +7,19 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- `fetch_fields_timeseries_per_ticker` propagates exceptions from `bdh` through
+  `fetch_vol_timeseries`, `fetch_vol_surface`, `fetch_div_yields` and
+  `fetch_active_futures`. Only `fetch_active_futures` retries timeouts and empty results.
+- `bdp`, `bdh` and `bds` log field errors at WARNING. For bulk fields, `bdp`
+  logs a warning directing callers to `bds`.
+
+### Fixed
+
+- `import bbg_fetch` includes the Bloomberg installation command when `blpapi` is missing.
+- `recover_option_forward` raises `ValueError` listing repeated strikes by leg.
+- `fetch_tickers_from_isins` raises `ValueError` listing all unresolved ISINs.
 - Require Docutils 0.23.1 or later to address CVE-2026-144963 and CVE-2026-144966.
   Documentation builds use Python 3.13. Runtime Python support is unchanged.
 
