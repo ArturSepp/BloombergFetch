@@ -10,9 +10,8 @@ Author: `Artur Sepp <https://github.com/ArturSepp>`_ / First recorded:
 Implemented in `bbg-fetch <https://github.com/ArturSepp/BloombergFetch>`_.
 Software citation: `CITATION.cff <https://github.com/ArturSepp/BloombergFetch/blob/main/CITATION.cff>`_.
 
-The inventory below is checked against the actual non-underscore names bound on
-``bbg_fetch``. The package does not currently define ``__all__``; consequently,
-the two imported module names are part of the observable top-level surface too.
+The inventory is ``bbg_fetch.__all__``. It lists the functions, classes and
+constants supported at the package root.
 
 .. currentmodule:: bbg_fetch
 
@@ -36,7 +35,7 @@ the two imported module names are part of the observable top-level surface too.
    bdp
    bds
    contract_to_instrument
-   core
+   diagnose_terminal
    disconnect
    fetch_active_futures
    fetch_balance_data
@@ -52,11 +51,11 @@ the two imported module names are part of the observable top-level surface too.
    fetch_issuer_isins_from_bond_isins
    fetch_last_prices
    fetch_option_chain
+   fetch_option_chain_snapshot
    fetch_tickers_from_isins
    fetch_vol_surface
    fetch_vol_timeseries
    instrument_to_active_ticker
-   option_chain
    recover_option_forward
    run
 
@@ -75,9 +74,8 @@ top-level functions, classes, enums, and constants.
 Top-level modules
 -----------------
 
-``bbg_fetch.core`` and ``bbg_fetch.option_chain`` are also bound on the package
-when it is imported. Their supported user-facing callables are documented above
-through the top-level namespace.
+``bbg_fetch.core`` and ``bbg_fetch.option_chain`` are importable modules outside
+the declared public API. Import the supported callables from ``bbg_fetch``.
 
 .. automodule:: bbg_fetch.core
 

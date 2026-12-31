@@ -175,7 +175,7 @@ def test_api_inventory_matches_the_observable_top_level_surface() -> None:
     documented = {
         line.strip() for line in inventory_match.group("inventory").splitlines() if line.strip()
     }
-    observable = {name for name in vars(bbg_fetch) if not name.startswith("_")}
+    observable = set(bbg_fetch.__all__)
 
     assert observable == documented
     assert ".. automodule:: bbg_fetch" in api_reference

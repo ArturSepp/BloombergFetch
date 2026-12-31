@@ -70,8 +70,10 @@ def test_as_list():
     assert _as_list(42) == [42]
 
 
-def test_top_level_exports():
+def test_top_level_exports() -> None:
     """Things the README promises are importable from bbg_fetch."""
+    assert len(bbg_fetch.__all__) == 40
+    assert all(hasattr(bbg_fetch, name) for name in bbg_fetch.__all__)
     expected = [
         "fetch_field_timeseries_per_tickers",
         "fetch_vol_timeseries",

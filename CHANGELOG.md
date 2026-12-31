@@ -7,8 +7,19 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `diagnose_terminal` and `python -m bbg_fetch` check one scalar request and
+  report versions, status and schema without printing the returned value.
+- `fetch_option_chain_snapshot` combines chain retrieval and parity recovery
+  for a specified underlying, expiry and option ticker suffix.
+
 ### Changed
 
+- `run` delegates to `fetch_option_chain_snapshot` with its existing defaults.
+  `run(expiry=None)` now raises `ValueError` before making a request.
+- `bbg_fetch.__all__` declares 40 public names. The checkout diagnostic uses
+  `diagnose_terminal` with the defaults. Use the module command to select other inputs.
 - `fetch_fields_timeseries_per_ticker` propagates exceptions from `bdh` through
   `fetch_vol_timeseries`, `fetch_vol_surface`, `fetch_div_yields` and
   `fetch_active_futures`. Only `fetch_active_futures` retries timeouts and empty results.

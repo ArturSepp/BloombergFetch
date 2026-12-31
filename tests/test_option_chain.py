@@ -173,6 +173,67 @@ def test_run(stub_bbg):
     assert len(result.chain.index) == 30
 
 
+def test_snapshot_matches_run(stub_bbg: None) -> None:
+    """Compare every field and the discount implied by the fixture's 48-day prices."""
+    grid = np.linspace(700, 1400, 15)
+    original = run(underlying="KOSPI2 Index",
+                   expiry="20260910",
+                   strike_grid=grid)
+    snapshot = bbg_fetch.fetch_option_chain_snapshot(underlying="KOSPI2 Index",
+                                                     expiry="20260910",
+                                                     strike_grid=grid)
+    pd.testing.assert_frame_equal(original.chain, snapshot.chain, check_exact=True)
+    for field in ("spot", "year_fraction", "forward", "rate", "r2", "num_strikes_used"):
+        assert getattr(original, field) == getattr(snapshot, field)
+    assert snapshot.forward == pytest.approx(_F)
+    assert np.exp(-snapshot.rate * snapshot.year_fraction) == pytest.approx(_D)
+
+
+def test_snapshot_equity_quotes(stub_bbg: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Check the requested suffix and parity at the price fixture's actual maturity."""
+    expiry = pd.Timestamp.now().normalize() + pd.Timedelta(days=48)
+    requested = []
+
+    def quotes(tickers: list[str], flds: list[str]) -> pd.DataFrame:
+        requested.extend(tickers)
+        frame = _fake_bdp(tickers, flds)
+        frame["opt_expire_dt"] = expiry
+        return frame
+
+    monkeypatch.setattr("bbg_fetch.option_chain.bdp", quotes)
+    grid = np.linspace(700, 1400, 15)
+    snapshot = bbg_fetch.fetch_option_chain_snapshot(underlying="TEST Equity",
+                                                     expiry=expiry.strftime("%Y%m%d"),
+                                                     strike_grid=grid,
+                                                     yellow_key=" Equity")
+    assert requested and all(t.endswith(" Equity") for t in requested)
+    earlier = run(underlying="KOSPI2 Index",
+                  expiry=expiry.strftime("%Y%m%d"),
+                  strike_grid=grid)
+    for result in (snapshot, earlier):
+        assert result.forward == pytest.approx(_F)
+        assert result.rate == pytest.approx(_R)
+
+
+@pytest.mark.parametrize("underlying, expiry", [
+    ("KOSPI2 Index", None), ("KOSPI2 Index", "2026-09-10"),
+    ("KOSPI2 Index", "20260230"), ("KOSPI2 Index", "2026910"), (" ", "20260910"),
+])
+def test_snapshot_validates_before_request(monkeypatch: pytest.MonkeyPatch,
+                                          underlying: str,
+                                          expiry: str | None,
+                                          ) -> None:
+    """Both entry points validate before looking up the chain."""
+    def unexpected(*args: object, **kwargs: object) -> pd.DataFrame:
+        pytest.fail("unexpected chain request")
+
+    monkeypatch.setattr("bbg_fetch.option_chain.bds", unexpected)
+    for fetch in (run, bbg_fetch.fetch_option_chain_snapshot):
+        with pytest.raises(ValueError) as error:
+            fetch(underlying=underlying, expiry=expiry)
+        assert repr(expiry if underlying.strip() else underlying) in str(error.value)
+
+
 # ---- OptionChainResult ----------------------------------------------------------------
 
 def test_option_chain_result_fields():

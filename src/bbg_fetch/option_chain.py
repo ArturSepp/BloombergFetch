@@ -3,10 +3,11 @@ option chain retrieval and put-call parity recovery.
 
 Fetch a listed option chain for an underlying (fetch_option_chain), recover the implied
 forward and rate from put-call parity (recover_option_forward), or do both in one call
-(run). Depends only on the bdp/bds interface, numpy and pandas.
+(fetch_option_chain_snapshot, previously run). Bloomberg access uses only bdp and bds.
 """
 # packages
 import re
+from datetime import datetime
 import numpy as np
 import pandas as pd
 from enum import Enum
@@ -416,6 +417,87 @@ class OptionChainResult:
                    num_strikes_used=int(scalars['num_strikes_used']))
 
 
+def fetch_option_chain_snapshot(underlying: str,
+                                expiry: str,
+                                num_strikes_per_side: Optional[int] = 20,
+                                strike_grid: Optional[Sequence[float]] = None,
+                                price_source: OptionPriceSource = OptionPriceSource.LAST,
+                                yellow_key: str = ' Index',
+                                ) -> OptionChainResult:
+    """
+    fetch an option chain and recover the implied forward and rate, in one call.
+
+    Choose strikes by num_strikes_per_side (ATM window) or strike_grid (explicit); when
+    both are given strike_grid wins. Spot and the year fraction are inferred from the
+    returned chain: spot = opt_undl_px, year_fraction = (opt_expire_dt - today) / 365
+    (actual/365). A single expiry is required, since parity mixes expiries otherwise.
+
+    Parameters
+    ----------
+    underlying : str
+        Bloomberg underlying ticker, e.g. 'KOSPI2 Index'.
+    expiry : str
+        CHAIN_EXP_DT_OVRD value in YYYYMMDD. Must resolve to a single listed expiry.
+    num_strikes_per_side : int, optional
+        Listed strikes kept each side of the ATM strike. None with no strike_grid fetches
+        the full chain.
+    strike_grid : sequence of float, optional
+        Explicit target strikes; the listed strike nearest each value is kept.
+    price_source : OptionPriceSource
+        Quote driving the parity recovery. LAST spans the full strike grid.
+    yellow_key : str
+        Suffix appended to each option ticker, including the leading space,
+        e.g. ``' Index'`` or ``' Equity'``.
+
+    Returns
+    -------
+    OptionChainResult
+        chain, spot, year_fraction, forward, rate, r2, num_strikes_used.
+
+    Raises
+    ------
+    ValueError
+        If the underlying is blank, the expiry is invalid, the chain is empty
+        or the quotes do not support parity recovery for a single expiry.
+    """
+    if not isinstance(underlying, str) or not underlying.strip():
+        raise ValueError(f"underlying must be a non-empty string, got {underlying!r}")
+    if not isinstance(expiry, str) or len(expiry) != 8:
+        raise ValueError(f"expiry must be a valid YYYYMMDD date, got {expiry!r}")
+    try:
+        datetime.strptime(expiry, '%Y%m%d')
+    except ValueError as error:
+        raise ValueError(f"expiry must be a valid YYYYMMDD date, got {expiry!r}") from error
+
+    chain = fetch_option_chain(underlying=underlying,
+                               expiry=expiry,
+                               num_strikes_per_side=num_strikes_per_side,
+                               strike_grid=strike_grid,
+                               yellow_key=yellow_key)
+    if chain.empty:
+        raise ValueError(f"empty chain for {underlying} {expiry}")
+
+    expiries = pd.to_datetime(chain['opt_expire_dt'].dropna()).unique()
+    if len(expiries) != 1:
+        raise ValueError(f"forward recovery needs a single expiry, got {len(expiries)}; pass expiry=")
+
+    spot = float(chain['opt_undl_px'].dropna().iloc[0])
+    expiry_date = pd.Timestamp(expiries[0])
+    year_fraction = (expiry_date - pd.Timestamp.now().normalize()).days / 365.0
+
+    params = recover_option_forward(option_chain=chain,
+                                    spot=spot,
+                                    year_fraction=year_fraction,
+                                    price_source=price_source)
+    return OptionChainResult(chain=chain,
+                             spot=spot,
+                             year_fraction=year_fraction,
+                             forward=params['forward'],
+                             rate=params['rate'],
+                             r2=params['r2'],
+                             num_strikes_used=int(params['num_strikes_used']))
+
+
 def run(underlying: str = 'KOSPI2 Index',
         expiry: Optional[str] = '20260910',  # CHAIN_EXP_DT_OVRD, YYYYMMDD; a single expiry
         num_strikes_per_side: Optional[int] = 20,  # strikes each side of ATM; None = full chain
@@ -424,6 +506,9 @@ def run(underlying: str = 'KOSPI2 Index',
         ) -> OptionChainResult:
     """
     fetch an option chain and recover the implied forward and rate, in one call.
+
+    This is the earlier name of ``fetch_option_chain_snapshot``.
+    The default expiry is a past date, so pass a currently listed expiry.
 
     Choose strikes by num_strikes_per_side (ATM window) or strike_grid (explicit); when
     both are given strike_grid wins. Spot and the year fraction are inferred from the
@@ -454,29 +539,8 @@ def run(underlying: str = 'KOSPI2 Index',
     ValueError
         If the chain is empty or does not resolve to a single expiry.
     """
-    chain = fetch_option_chain(underlying=underlying,
-                               expiry=expiry,
-                               num_strikes_per_side=num_strikes_per_side,
-                               strike_grid=strike_grid)
-    if chain.empty:
-        raise ValueError(f"empty chain for {underlying} {expiry}")
-
-    expiries = pd.to_datetime(chain['opt_expire_dt'].dropna()).unique()
-    if len(expiries) != 1:
-        raise ValueError(f"forward recovery needs a single expiry, got {len(expiries)}; pass expiry=")
-
-    spot = float(chain['opt_undl_px'].dropna().iloc[0])
-    expiry_date = pd.Timestamp(expiries[0])
-    year_fraction = (expiry_date - pd.Timestamp.now().normalize()).days / 365.0
-
-    params = recover_option_forward(option_chain=chain,
-                                    spot=spot,
-                                    year_fraction=year_fraction,
-                                    price_source=price_source)
-    return OptionChainResult(chain=chain,
-                             spot=spot,
-                             year_fraction=year_fraction,
-                             forward=params['forward'],
-                             rate=params['rate'],
-                             r2=params['r2'],
-                             num_strikes_used=int(params['num_strikes_used']))
+    return fetch_option_chain_snapshot(underlying=underlying,
+                                       expiry=expiry,
+                                       num_strikes_per_side=num_strikes_per_side,
+                                       strike_grid=strike_grid,
+                                       price_source=price_source)
