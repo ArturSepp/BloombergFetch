@@ -7,6 +7,20 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-31
+
+`fetch_fields_timeseries_per_ticker`, `fetch_vol_timeseries`, `fetch_vol_surface`,
+`fetch_div_yields` and `fetch_active_futures` now propagate request and connection
+errors that previously led to `None`, empty results or unrelated exceptions.
+Timeouts also propagate except in `fetch_active_futures`, which retries them up to
+`max_attempts` per contract. `recover_option_forward` raises `ValueError` for a
+strike repeated in one leg (previously `TypeError`). `fetch_tickers_from_isins`
+raises `ValueError` for unresolved ISINs (previously `AttributeError`).
+`run(expiry=None)` raises before any request. If `blpapi` is missing,
+`import bbg_fetch` raises an error with the install command. Field errors and
+bulk fields passed to `bdp` are logged at WARNING. The eight acquisition
+examples introduced in 3.2.3 have left the public examples directory.
+
 ### Added
 
 - `diagnose_terminal` and `python -m bbg_fetch` check one scalar request and
