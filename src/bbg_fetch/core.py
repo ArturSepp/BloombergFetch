@@ -132,6 +132,8 @@ def fetch_field_timeseries_per_tickers(tickers: Union[List[str], Tuple[str], Dic
     """
     Fetch a single Bloomberg field across multiple tickers, returning a wide DataFrame.
 
+    For several fields of one security use ``fetch_fields_timeseries_per_ticker``.
+
     Parameters
     ----------
     tickers : list, tuple, or dict
@@ -201,6 +203,8 @@ def fetch_fields_timeseries_per_ticker(ticker: str,
                                        ) -> Optional[pd.DataFrame]:
     """
     Fetch multiple Bloomberg fields for a single ticker.
+
+    For one field of several securities use ``fetch_field_timeseries_per_tickers``.
 
     Parameters
     ----------
@@ -640,7 +644,17 @@ def fetch_vol_surface(ticker: str = 'KOSPI2 Index',
 
 def fetch_last_prices(tickers: Union[Sequence[str], Dict[str, str]] = FX_DICT) -> pd.Series:
     """
-    fetch last prices of instruments in tickers
+    Fetch the last price (``PX_LAST``) for each security.
+
+    Parameters
+    ----------
+    tickers : sequence of str or dict
+        Bloomberg tickers or a mapping from ticker to output label.
+
+    Returns
+    -------
+    pd.Series
+        One ``px_last`` value per returned ticker, indexed by ticker or label.
     """
     if isinstance(tickers, dict):
         tickers1 = list(tickers.keys())
@@ -700,7 +714,20 @@ def fetch_cds_info(equity_tickers: Sequence[str] = ('ABI BB Equity', 'CVS US Equ
                    field: str = 'cds_spread_ticker_5y'
                    ) -> pd.DataFrame:
     """
-    fetch cds info
+    Look up credit default swap (CDS) tickers by equity issuer.
+
+    Parameters
+    ----------
+    equity_tickers : sequence of str
+        Bloomberg equity identifiers for the issuers.
+    field : str
+        Scalar field, by default ``cds_spread_ticker_5y`` for the five-year CDS ticker.
+
+    Returns
+    -------
+    pd.DataFrame
+        One column for the normalised field name, indexed by equity ticker
+        in request order.
     """
     cds_rate_tickers = bdp(tickers=equity_tickers, flds=field)
     cds_rate_tickers = cds_rate_tickers.reindex(index=list(equity_tickers))
@@ -723,7 +750,26 @@ def fetch_balance_data(tickers: Sequence[str] = ('ABI BB Equity', 'T US Equity',
                                                 'T12_FCF_T12_EBITDA')
                        ) -> pd.DataFrame:
     """
-    fundamentals data for tickers in tickers
+    Fetch company balance sheet and profitability measures.
+
+    Parameters
+    ----------
+    tickers : sequence of str
+        Bloomberg equity identifiers.
+    fields : sequence of str
+        Upper-case field names. The defaults are ``GICS_SECTOR_NAME``,
+        ``BB_ISSR_COMP_BSE_ON_RTGS``, ``TOT_COMMON_EQY``, ``BS_LT_BORROW``,
+        ``BS_ST_BORROW``, ``EQY_FUND_CRNCY``, ``EARN_YLD``,
+        ``RETURN_ON_ASSETS_ADJUSTED``, ``NET_DEBT_TO_FFCF``,
+        ``NET_DEBT_TO_CASHFLOW``, ``FREE_CASH_FLOW_MARGIN``, ``CFO_TO_SALES``,
+        ``NET_DEBT_PCT_OF_TOT_CAPITAL``, ``INTEREST_COVERAGE_RATIO``,
+        ``BS_LIQUIDITY_COVERAGE_RATIO``, ``NET_DEBT_TO_EBITDA`` and
+        ``T12_FCF_T12_EBITDA``.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per ticker and one column per field, both in request order.
     """
     issue_data = bdp(tickers, fields)
     issue_data = issue_data.rename({x: x.upper() for x in issue_data.columns}, axis=1)
@@ -734,10 +780,23 @@ def fetch_balance_data(tickers: Sequence[str] = ('ABI BB Equity', 'T US Equity',
 
 def fetch_tickers_from_isins(isins: Sequence[str] = ('US88160R1014', 'IL0065100930')) -> List[str]:
     """
-    =BDP("US4592001014 ISIN", "PARSEKYABLE_DES") => IBM XX Equity
-    where XX depends on your terminal settings, which you can check on CNDF <Go>.
-    get the main exchange composite ticker, or whatever suits your need (in A3):
-    =BDP(A2,"EQY_PRIM_SECURITY_COMP_EXCH") => US
+    Resolve equity ISINs to composite tickers on their primary exchanges.
+
+    Parameters
+    ----------
+    isins : sequence of str
+        Equity ISINs without the Bloomberg ``/ISIN/`` prefix.
+
+    Returns
+    -------
+    list of str
+        One ticker per ISIN in input order. The exchange code in
+        ``PARSEKYABLE_DES`` is replaced by ``EQY_PRIM_SECURITY_COMP_EXCH``.
+
+    Raises
+    ------
+    ValueError
+        Lists the ISINs for which either field is missing.
     """
     tickers = {f"/ISIN/{x}": x for x in isins}
     fields = ["parsekyable_des", "eqy_prim_security_comp_exch"]
@@ -757,8 +816,20 @@ def fetch_tickers_from_isins(isins: Sequence[str] = ('US88160R1014', 'IL00651009
 
 def fetch_dividend_history(ticker: str = 'TIP US Equity') -> pd.DataFrame:
     """
-    df.columns = ['declared_date', 'ex_date', 'record_date', 'payable_date',
-       'dividend_amount', 'dividend_frequency', 'dividend_type']
+    Fetch dividend events with the bulk field ``DVD_HIST_ALL``.
+
+    Parameters
+    ----------
+    ticker : str
+        Bloomberg identifier for one security.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per distribution, indexed by ticker. The usual columns are
+        ``declared_date``, ``ex_date``, ``record_date``, ``payable_date``,
+        ``dividend_amount``, ``dividend_frequency`` and ``dividend_type``.
+        An empty response has no columns.
     """
     this = bds(ticker, 'dvd_hist_all')
     return this
@@ -906,8 +977,24 @@ def fetch_index_members_weights(index: str = 'SPCPGN Index',
 
 def instrument_to_active_ticker(instrument: str = 'ES1 Index', num: int = 1) -> str:
     """
-    ES1 Index to ES{num} Index
-    Z1 Index to Z 1 Index
+    Set the generic contract number in a futures ticker.
+
+    Parameters
+    ----------
+    instrument : str
+        Generic futures ticker including its Bloomberg sector.
+    num : int
+        Contract number, with 1 for the front contract.
+
+    Returns
+    -------
+    str
+        The ticker with the requested number and the original sector.
+
+    Examples
+    --------
+    >>> instrument_to_active_ticker('ES1 Index', num=3)
+    'ES3 Index'
     """
     head = contract_to_instrument(instrument)
     ticker_split = instrument.split(' ')
@@ -918,7 +1005,22 @@ def instrument_to_active_ticker(instrument: str = 'ES1 Index', num: int = 1) -> 
 
 def contract_to_instrument(future: str) -> str:
     """
-    ES1 Index to ES Index
+    Extract the instrument code from a numbered generic futures ticker.
+
+    Parameters
+    ----------
+    future : str
+        Bloomberg generic futures ticker.
+
+    Returns
+    -------
+    str
+        First token with digits removed.
+
+    Examples
+    --------
+    >>> contract_to_instrument('ES1 Index')
+    'ES'
     """
     ticker_split_wo_num = re.sub(r'\d+', '', future).split()
     return ticker_split_wo_num[0]

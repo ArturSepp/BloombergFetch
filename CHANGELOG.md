@@ -16,6 +16,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Documented public parameters and return types, including request overrides,
+  dates, adjustment flags and errors for `bdp`, `bdh` and `bds`.
 - `run` delegates to `fetch_option_chain_snapshot` with its existing defaults.
   `run(expiry=None)` now raises `ValueError` before making a request.
 - `bbg_fetch.__all__` declares 40 public names. The checkout diagnostic uses

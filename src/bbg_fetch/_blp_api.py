@@ -208,10 +208,31 @@ def bdp(tickers: Union[str, Sequence[str]],
     """
     Point-in-time reference data — equivalent to BDP in Excel.
 
+    Parameters
+    ----------
+    tickers : str or sequence of str
+        Bloomberg security identifiers.
+    flds : str or sequence of str
+        Scalar fields, e.g. ``PX_LAST``. Use ``bds`` for bulk fields.
+    overrides : Any
+        Extra keywords become Bloomberg overrides after ``str()`` conversion
+        of each value. Misspelt keywords are sent to Bloomberg too.
+
     Returns
     -------
     pd.DataFrame
-        Index = tickers, columns = normalized field names.
+        Tickers on the index and requested fields in column order. Field
+        names are lower-cased with spaces and hyphens replaced by underscores.
+        For example, ``PX_LAST`` becomes ``px_last``. Missing values are NaN.
+
+    Raises
+    ------
+    ConnectionError
+        The Desktop API session or reference data service could not open.
+    TimeoutError
+        The event queue timed out before the final response.
+    RuntimeError
+        Bloomberg returned a request-level error, including a capacity limit.
     """
     tickers_list = _as_list(tickers)
     flds_list = _as_list(flds)
@@ -279,10 +300,39 @@ def bdh(tickers: Union[str, Sequence[str]],
     """
     Historical end-of-day data — equivalent to BDH in Excel.
 
+    Parameters
+    ----------
+    tickers : str or sequence of str
+        Bloomberg security identifiers in the desired order.
+    flds : str or sequence of str
+        Historical fields in the desired order.
+    start_date, end_date : date-like, optional
+        Inclusive date bounds. Each omitted bound defaults to today.
+    CshAdjNormal : bool
+        Adjust for normal cash dividends. Defaults to False.
+    CshAdjAbnormal : bool
+        Adjust for special dividends. Defaults to False.
+    CapChg : bool
+        Adjust for splits and capital changes. Defaults to False.
+    overrides : Any
+        Extra keywords become Bloomberg overrides after ``str()`` conversion
+        of each value. Misspelt keywords are sent to Bloomberg too.
+
     Returns
     -------
     pd.DataFrame
-        DatetimeIndex, MultiIndex columns = (ticker, field).
+        A sorted ``DatetimeIndex`` with two-level ``(ticker, field)``
+        columns in request order. Field names keep the caller's spelling.
+        If no observations arrive, the empty frame retains these columns.
+
+    Raises
+    ------
+    ConnectionError
+        The Desktop API session or reference data service could not open.
+    TimeoutError
+        The event queue timed out before the final response.
+    RuntimeError
+        Bloomberg returned a request-level error, including a capacity limit.
     """
     tickers_list = _as_list(tickers)
     flds_list = _as_list(flds)
@@ -390,11 +440,32 @@ def bds(tickers: Union[str, Sequence[str]],
     """
     Bulk reference data — equivalent to BDS in Excel.
 
+    Parameters
+    ----------
+    tickers : str or sequence of str
+        Bloomberg security identifiers.
+    flds : str or sequence of str
+        Bulk fields, e.g. ``INDX_MEMBERS`` for index constituents.
+    overrides : Any
+        Extra keywords become Bloomberg overrides after ``str()`` conversion
+        of each value. Misspelt keywords are sent to Bloomberg too.
+
     Returns
     -------
     pd.DataFrame
-        Rows from the bulk data set, with ticker as (repeated) index
-        and normalized sub-element names as columns.
+        One row per bulk element with the source ticker repeated on the
+        index. Column names come from sub-elements and are lower-cased
+        with spaces and hyphens replaced by underscores. An empty result
+        has no columns.
+
+    Raises
+    ------
+    ConnectionError
+        The Desktop API session or reference data service could not open.
+    TimeoutError
+        The event queue timed out before the final response.
+    RuntimeError
+        Bloomberg returned a request-level error, including a capacity limit.
     """
     tickers_list = _as_list(tickers)
     flds_list = _as_list(flds)
