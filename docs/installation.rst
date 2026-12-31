@@ -36,6 +36,25 @@ The last command prints the installed ``bbg-fetch`` version. If it raises
 ``No module named blpapi``, see :doc:`troubleshooting`. Once both imports work,
 continue with the :doc:`public API check without a Terminal <first_success>`.
 
+Check the connection
+--------------------
+
+With Bloomberg Professional open and signed in, run the packaged diagnostic
+in ``bbg-fetch`` 3.3.0 or later.
+
+.. code-block:: powershell
+
+   python -m bbg_fetch
+
+``diagnostic: PASS`` means that one scalar request returned a non-missing
+value. The report shows versions, dimensions and schema without printing
+the value. The exit code is 0 for success, 1 for a failed request and 2
+for a response with no data. See :doc:`task_install_connect_diagnose` to
+choose a different security or field.
+
+Installing behind a proxy
+-------------------------
+
 If a corporate proxy blocks Bloomberg's package index, download a compatible
 wheel from the same official index and install the local file, then continue
 with the ``bbg-fetch`` installation and import check above.

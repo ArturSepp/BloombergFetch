@@ -15,9 +15,9 @@ Software citation: `CITATION.cff <https://github.com/ArturSepp/BloombergFetch/bl
 ``No module named blpapi``
 ----------------------------
 
-Install Bloomberg's package from its separate index as shown in
-:doc:`installation`. Installing ``bbg-fetch`` from PyPI does not install
-``blpapi`` for you.
+If ``blpapi`` is missing, importing ``bbg_fetch`` now includes the install
+command in the error message. Run it with the same Python interpreter.
+Bloomberg distributes the package from its own index. See :doc:`installation`.
 
 Connection or session startup fails
 -----------------------------------
@@ -42,7 +42,8 @@ investigating batching or higher-level workflows.
 The result is empty
 -------------------
 
-Check all of the following independently:
+Look for WARNING lines beginning with ``Security error for`` or
+``Field error for``. Check each part of the request independently.
 
 * the instrument includes its Bloomberg market-sector suffix, for example
   ``AAPL US Equity``;
@@ -57,6 +58,10 @@ Verify the security and field in the Bloomberg Terminal before changing code.
 A field or security error is returned
 -------------------------------------
 
+The WARNING lines ``Security error for`` and ``Field error for`` identify
+the affected security and, for a field error, the field. If ``bdp`` warns
+that a field is bulk, request it with ``bds``.
+
 Use Bloomberg's Terminal field search and security lookup to verify identifiers.
 ``bbg-fetch`` normalises response column labels for pandas use, but it does not
 translate an arbitrary concept into a Bloomberg field or bypass field-specific
@@ -65,10 +70,10 @@ permissions.
 The package imports but a live request fails
 ---------------------------------------------
 
-Import success, session success, and data entitlement are three separate
-checkpoints. Run the terminal-free example first, then one small local live
-diagnostic. Print only schema, dimensions, and success state when recording a
-diagnostic; do not commit Bloomberg values or terminal output.
+Run ``python -m bbg_fetch`` first. A pass confirms access to the default
+security and field only. To check the failing request, follow
+:doc:`task_install_connect_diagnose` and select one security and scalar field.
+Record only status, dimensions and schema.
 
 If the problem persists, open an `issue
 <https://github.com/ArturSepp/BloombergFetch/issues>`_ with the package version,

@@ -24,7 +24,7 @@ def _read(relative_path: str) -> str:
     return (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
 
 
-def test_required_documentation_pages_and_single_source_example_exist(monkeypatch) -> None:
+def test_required_documentation_pages_and_single_source_example_exist(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep the minimal user journey and root example linkage intact."""
     required = {
         "conf.py",
@@ -44,6 +44,9 @@ def test_required_documentation_pages_and_single_source_example_exist(monkeypatc
         "docs/first_success.rst"
     )
     install_guide = _read("docs/task_install_connect_diagnose.rst")
+    assert "python -m bbg_fetch" in _read("docs/installation.rst")
+    assert "python -m bbg_fetch" in install_guide
+    assert "Defaults that change your data" in _read("docs/task_request_data.rst")
     assert "python examples/diagnose_terminal.py" in install_guide
     assert "bbg_fetch.bdp(" not in install_guide
     readme = _read("README.md")

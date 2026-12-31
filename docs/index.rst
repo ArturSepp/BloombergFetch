@@ -23,6 +23,29 @@ signed-in Bloomberg Terminal on the same Windows machine and permission to read
 the requested securities and fields. The package supports request/response data.
 Streaming and intraday subscriptions are outside its scope.
 
+Which call
+----------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 32 44 24
+
+   * - You have
+     - Call
+     - You get
+   * - One field, several securities, a date range
+     - ``fetch_field_timeseries_per_tickers``
+     - Dates × securities
+   * - Several fields, one security, a date range
+     - ``fetch_fields_timeseries_per_ticker``
+     - Dates × fields
+   * - Scalar fields as of now
+     - ``bdp``, or ``fetch_fundamentals`` to rename rows and columns
+     - Securities × fields
+   * - A bulk field for members, dividends, chains or calendars
+     - ``bds``
+     - One row per element
+
 Task guides
 -----------
 

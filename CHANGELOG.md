@@ -16,6 +16,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The guides explain when to use `bdp`, `bdh`, `bds` and the high-level
+  fetchers, their defaults and missing-data behaviour, and `python -m bbg_fetch`.
 - Documented public parameters and return types, including request overrides,
   dates, adjustment flags and errors for `bdp`, `bdh` and `bds`.
 - `run` delegates to `fetch_option_chain_snapshot` with its existing defaults.

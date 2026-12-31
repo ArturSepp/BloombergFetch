@@ -22,9 +22,9 @@ Prerequisites and supported environment
 ---------------------------------------
 
 The package metadata supports Python 3.10 and newer and classifies the live
-platform as Microsoft Windows. The repository CI independently builds the
-wheel, imports the package, runs tests, and builds the docs on Python 3.12;
-CI cannot validate a Bloomberg session or entitlement.
+platform as Microsoft Windows. CI builds the wheel and runs terminal-free
+tests. The documentation build uses Python 3.13. Only a live check can
+verify your local Bloomberg session and entitlements.
 
 For live data, Bloomberg Professional must be running and logged in on the
 same machine. The request layer opens ``//blp/refdata`` on
@@ -73,31 +73,31 @@ public calculation only; it neither connects nor proves an entitlement.
 Run one redacted live diagnostic
 --------------------------------
 
-With Bloomberg Professional open and logged in, request one field for one
-publicly identifiable instrument. Record shape and schema, never returned
-values. The authoritative root script is
-`examples/diagnose_terminal.py
-<https://github.com/ArturSepp/BloombergFetch/blob/main/examples/diagnose_terminal.py>`_:
+With Bloomberg Professional open and signed in, use the packaged diagnostic
+in ``bbg-fetch`` 3.3.0 or later. It requests ``PX_LAST`` for ``AAPL US Equity``
+by default.
 
 .. code-block:: powershell
 
-   python examples/diagnose_terminal.py
+   python -m bbg_fetch
 
-Choose another entitled security or scalar field without editing the script:
+To check a different security or scalar field, supply both options.
 
 .. code-block:: powershell
 
-   python examples/diagnose_terminal.py --ticker "IBM US Equity" --field "SECURITY_NAME"
+   python -m bbg_fetch --ticker "IBM US Equity" --field "SECURITY_NAME"
 
-The expected contract is a one-row DataFrame indexed by the requested ticker
-with one normalized column, ``px_last``. A successful run reports ``PASS``,
-the dimensions, the normalized column name, and the index metadata. No
-licensed value is printed. A no-data result is classified separately because
-an invalid identifier, invalid field, or missing entitlement can have the same
-observable shape.
+From a source checkout, ``python examples/diagnose_terminal.py`` runs the
+same ``bbg_fetch.diagnose_terminal`` function with the default request.
+The `checkout runner
+<https://github.com/ArturSepp/BloombergFetch/blob/main/examples/diagnose_terminal.py>`_
+also identifies a missing Bloomberg package.
 
-The script classifies import, session, timeout, no-data/field/security/
-entitlement, and unexpected failures; it always closes the shared session.
+The default request should return one row with a ``px_last`` column. The
+diagnostic prints versions, status, dimensions and schema without the value.
+It closes the shared session after the request. Exit codes are 0 for
+``PASS``, 1 for ``FAIL`` and 2 for ``NO DATA``. An invalid identifier,
+an invalid field and a missing entitlement can all produce a no-data result.
 
 Classify failures
 -----------------

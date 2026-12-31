@@ -134,6 +134,53 @@ not validate field-specific override semantics; use the Bloomberg Terminal to
 confirm them. ``bdh`` defaults a missing start or end date to today, so a
 meaningful history request should always pass both bounds.
 
+Defaults that change your data
+------------------------------
+
+The two time-series fetchers are ``fetch_field_timeseries_per_tickers``
+and ``fetch_fields_timeseries_per_ticker``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 32 40
+
+   * - Default
+     - Where
+     - Effect
+   * - ``CshAdjNormal``, ``CshAdjAbnormal`` and ``CapChg`` all ``True``
+     - Both time-series fetchers
+     - Prices include dividend and split adjustments. ``bdh`` defaults all three to ``False``.
+   * - ``freq`` supplied
+     - ``fetch_field_timeseries_per_tickers``
+     - ``asfreq(freq).ffill()`` drops observations off the grid and fills gaps with the preceding on-grid value.
+   * - ``start_date=DEFAULT_START_DATE``, ``end_date=None``
+     - Both time-series fetchers
+     - The request covers 1 January 1959 to today.
+   * - Both dates ``None``
+     - ``bdh``
+     - The request covers today only.
+   * - ``scaler=0.01``
+     - ``fetch_vol_timeseries``, ``fetch_vol_surface``
+     - Volatilities are decimals. The time series also scales dividend yield and rate when included.
+   * - Lower-case names with underscores for spaces and hyphens
+     - ``bdp``, ``bds``
+     - ``PX_LAST`` becomes ``px_last``. ``bdh`` keeps the caller's spelling.
+   * - Extra keywords become overrides
+     - ``bdp``, ``bdh``, ``bds``
+     - Even a misspelt keyword reaches Bloomberg.
+   * - Unadjusted price
+     - ``fetch_div_yields``
+     - The denominator is the traded price.
+   * - CET
+     - ``fetch_futures_contract_table``
+     - A time in ``last_update`` is read as CET before conversion to ``tz``.
+   * - Actual/365 from today
+     - ``fetch_option_chain_snapshot``, ``run``
+     - The year fraction is calendar days to expiry divided by 365.
+   * - 60-second response timeout
+     - Every request
+     - Each wait for the next event has this internal limit. The public calls have no timeout argument.
+
 Batching and request size
 -------------------------
 
@@ -143,8 +190,8 @@ and concatenate locally while preserving the documented index/column order.
 ``bbg_fetch.fetch_option_chain`` is the exception: its ``batch_size`` controls
 the per-option BDP batches after strike selection.
 
-The event collector waits up to 60 seconds for a final response. That timeout
-is internal and is not a public argument. A ``TimeoutError`` may contain
+The event collector waits up to 60 seconds for each event until the final
+response arrives. A ``TimeoutError`` may contain
 ``partial_messages`` for local debugging, but no partial DataFrame is returned.
 Reduce to one ticker and one field before treating a large-request timeout as
 a package defect.
@@ -152,16 +199,45 @@ a package defect.
 Missing data and failure modes
 ------------------------------
 
-* A security error is logged and its scalar row may remain all ``NaN``.
-* An invalid or unentitled field may produce a missing column value rather
-  than a Python exception.
-* A BDS request can be empty because the request type, security, field,
-  date/override, or entitlement is wrong; emptiness does not identify which.
-* The high-level historical functions return ``None`` when a response cannot
-  be parsed into their promised one-level shape. Check for ``None`` before
-  using the DataFrame.
-* Resampling with ``freq`` forward-fills by design; it does not create new
-  Bloomberg observations.
+An empty result alone cannot distinguish a field or security error from a
+date, request type or entitlement issue. Check the warnings first.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 38 62
+
+   * - Function
+     - When Bloomberg returns no data
+   * - ``bdp``
+     - Missing scalar values are ``NaN``. Security and field errors are logged at WARNING.
+   * - ``bdh``
+     - An empty frame retains the requested ``(ticker, field)`` columns.
+   * - ``bds``
+     - An empty frame has no columns.
+   * - ``fetch_field_timeseries_per_tickers``
+     - A security without data has a ``NaN`` column on the other securities' dates.
+   * - ``fetch_fields_timeseries_per_ticker``
+     - An empty frame retains the field columns.
+   * - ``fetch_active_futures``
+     - After ``max_attempts`` empty results or timeouts, the contract has an empty Series. Alignment fills it with ``NaN`` if the other contract has dates.
+   * - ``fetch_futures_contract_table``
+     - If the chain is still empty on the second request, the function prints a message and returns an empty frame with only ``ticker``.
+   * - ``fetch_vol_surface``
+     - An empty frame when the look-back window contains no observations.
+   * - ``fetch_index_members_weights``
+     - ``ValueError`` for an empty membership table.
+   * - ``fetch_tickers_from_isins``
+     - ``ValueError`` naming the unresolved ISINs.
+   * - ``fetch_option_chain``
+     - An empty frame with the requested field columns when no option tickers are returned.
+   * - ``fetch_option_chain_snapshot``, ``run``
+     - ``ValueError`` for an empty chain.
+   * - All data requests
+     - ``ConnectionError`` if the session or service cannot open, ``TimeoutError`` if a 60-second wait expires before the final response, or ``RuntimeError`` for a request-level Bloomberg error. ``fetch_active_futures`` handles timeouts as described above.
+
+The two time-series fetchers warn and return ``None`` only when they cannot
+drop a level of the response columns. Exceptions from ``bdh`` propagate
+to the caller.
 
 Session lifetime and shutdown
 -----------------------------

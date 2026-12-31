@@ -57,10 +57,15 @@ entitlement cause.
 ``spot`` in the underlying's quoted price units, and a positive
 ``year_fraction`` in years. It returns a dict with forward in spot units,
 continuously compounded annual ``rate`` as a decimal, regression ``r2``, and
-``num_strikes_used``. ``bbg_fetch.run`` combines fetch and recovery into an
-``bbg_fetch.OptionChainResult`` using actual/365 to expiry. The recovered rate
-is indicative, especially at short maturities; this is not a yield-curve
-builder or option pricer. Use the deterministic root quickstart to verify the
+``num_strikes_used``. A strike listed twice in the same leg raises
+``ValueError``. Keep one call and one put per strike.
+
+In version 3.3.0, ``bbg_fetch.fetch_option_chain_snapshot`` combines retrieval
+and recovery in one ``bbg_fetch.OptionChainResult``. Pass the underlying and
+one listed expiry. The year fraction uses actual/365 from today to expiry.
+The earlier name, ``bbg_fetch.run``, remains available with a past default
+expiry. The recovered rate is indicative, especially at short maturities.
+Use the deterministic root quickstart to verify the
 calculation without a Terminal, and the `live option example
 <https://github.com/ArturSepp/BloombergFetch/blob/main/examples/fetch_option_chain.py>`_
 for the combined request.
@@ -115,7 +120,9 @@ Futures chains and generic histories
 the selected scalar fields per listed contract. It returns a DataFrame indexed
 by contract ticker, with a ``ticker`` column for the input generic/active
 ticker. Defaults add ``gen_number``, a UTC request ``timestamp``, a combined
-timezone-aware ``update``, and ``an_carry``.
+timezone-aware ``update``, and ``an_carry``. When ``last_update`` is a time,
+the function combines it with ``last_update_dt`` in CET before converting
+the timestamp to ``tz``.
 
 ``fut_days_expire`` is in days as returned by Bloomberg. ``an_carry`` is the
 annualized decimal roll yield computed from adjacent bid/ask mids and day
@@ -139,8 +146,8 @@ passed through without unit conversion.
        bbg_fetch.disconnect()
 
 ``bbg_fetch.fetch_active_futures`` instead returns a tuple of two historical
-price Series for adjacent generic numbers, retrying each up to
-``max_attempts``. The generic ticker needs Terminal ``GFUT`` settings
+price Series for adjacent generic numbers. An empty result or timeout triggers
+another attempt, up to ``max_attempts`` per contract. The generic ticker needs Terminal ``GFUT`` settings
 consistent with the intended unadjusted roll convention. The pure helpers
 ``bbg_fetch.instrument_to_active_ticker`` and
 ``bbg_fetch.contract_to_instrument`` only transform ticker strings.
@@ -220,8 +227,8 @@ Request-size and failure discipline
 
 Start every workflow with one instrument, the smallest field set, a short
 history, and (for options) a small strike window. Increase one dimension at a
-time. A 60-second final-response timeout applies to the underlying request
-layer; general workflows do not auto-batch. Option chains alone expose
+time. The request layer waits up to 60 seconds for each event until the
+final response arrives. Option chains alone expose
 ``batch_size`` after strike selection.
 
 Treat missing/empty output as ambiguous until the security, field, date or
