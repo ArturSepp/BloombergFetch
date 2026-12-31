@@ -27,6 +27,14 @@ body:
       required: true
 
   - type: textarea
+    id: diagnostic
+    attributes:
+      label: "Output of `python -m bbg_fetch`. It prints no market data."
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
     id: what
     attributes:
       label: What happened, and what did you expect instead?

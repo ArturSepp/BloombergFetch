@@ -53,16 +53,28 @@ The wrapper handles the session/request/response path and returns the result as 
 with documented column naming, corporate-action flags, and index handling. The direct `blpapi`
 session implementation is isolated in the private `_blp_api.py` module.
 
+### Which call
+
+| You have | Call | You get |
+| --- | --- | --- |
+| One field, several securities, a date range | `fetch_field_timeseries_per_tickers` | Dates × securities |
+| Several fields, one security, a date range | `fetch_fields_timeseries_per_ticker` | Dates × fields |
+| Scalar fields as of now | `bdp`, or `fetch_fundamentals` to rename rows and columns | Securities × fields |
+| A bulk field for members, dividends, chains or calendars | `bds` | One row per element |
+
 ### Key differentiators
 
 - **Multi-asset coverage.** Equities (historical prices with split/dividend adjustments,
   fundamentals, dividend history), futures (contract tables with carry analysis, active contract
   series, roll handling), options (implied volatility surfaces by moneyness and delta, option
-  chains), fixed income (bond pricing and analytics by ISIN, yield curves, CDS spreads), FX
+  chains), fixed income (bond reference data and analytics by ISIN, CDS tickers by issuer), FX
   (currency rates and volatility) and indices (constituent weights, ISIN-to-ticker resolution).
 - **Dict-based ticker renaming.** `{'ES1 Index': 'SPX'}` → DataFrame columns named `SPX`, for
   tickers and for fields.
-- **Automatic retry** on Bloomberg connection flakes.
+- **Retry where Bloomberg returns nothing.** `fetch_active_futures` repeats a request that
+  comes back empty or times out, up to `max_attempts`.
+- **Errors are not data.** A request-level Bloomberg error, a lost session and a timeout
+  raise. A security error and a field error are logged.
 - **Corporate action adjustments on by default** (normal, abnormal, splits).
 - **Predefined field mappings** for vol surfaces (30d/60d/3m/6m/12m moneyness, delta) and the 19
   major FX pairs.
@@ -116,6 +128,25 @@ session available on the same Windows machine for live requests. Installation, s
 entitlement, field and empty-response failures are diagnosed in the
 [troubleshooting guide](https://bloombergfetch.readthedocs.io/en/latest/troubleshooting.html).
 
+### 3. Check the connection
+
+With Bloomberg Professional open and signed in, run the packaged diagnostic in
+`bbg-fetch` 3.3.0 or later.
+
+```bash
+python -m bbg_fetch
+```
+
+A passing run confirms that the default scalar request returned a non-missing value.
+The report omits the value. Version numbers vary by installation.
+
+```text
+versions: python=<version>; bbg-fetch=<version>; blpapi=<version>
+diagnostic: PASS
+shape: rows=1; columns=1
+schema: columns=['px_last']; index_name=None; index_type=Index
+```
+
 ## Table of contents
 
 1. [Why bbg-fetch](#why-bbg-fetch)
@@ -139,9 +170,18 @@ ticker across fields, a volatility surface, an option chain, a contract table, b
 ISIN, index members — and each one needs the same session, request and response handling before
 a DataFrame exists. `bbg-fetch` is the data-access layer of the stack listed under
 [Ecosystem](#ecosystem): it turns those request shapes into pandas objects with stated column
-names, adjustment flags and index conventions, so that the market-data containers in `qis` and
-the optional Bloomberg provider of `option-chain-analytics` consume one documented contract
-rather than their own `blpapi` sessions. No research paper is implemented in this package.
+names, adjustment flags and index conventions. In that stack it supplies the Bloomberg inputs
+of the `qis` and `optimalportfolios` examples and of the paper replication scripts below, and
+`option-chain-analytics` installs it through an optional extra.
+
+### Research using bbg-fetch
+
+| Paper or study | Repository | Script |
+|---|---|---|
+| [Optimal Allocation to Cryptocurrencies in Diversified Portfolios](https://github.com/ArturSepp/OptimalPortfolios/blob/main/papers/crypto_allocation_risk_2023/README.md) — Sepp A. (2023) | [OptimalPortfolios](https://github.com/ArturSepp/OptimalPortfolios/tree/main) | [`bloomberg_snapshot.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/papers/crypto_allocation_risk_2023/replication/bloomberg_snapshot.py) |
+| [What Is a Robust Stochastic Volatility Model?](https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/README.md) — Artur Sepp and Parviz Rakhmonov | [StochVolModels](https://github.com/ArturSepp/StochVolModels/tree/main) | [`fetch_bloomberg.py`](https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/replication/empirical_bloomberg_20261029/fetch_bloomberg.py) |
+| [KOSPI 200 volatility fit — the "Korean frown" case (July 2026)](https://github.com/ArturSepp/GoalBasedAllocation/blob/main/papers/kospi_volatility_fit_jun2026/README.md) — Artur Sepp | [GoalBasedAllocation](https://github.com/ArturSepp/GoalBasedAllocation/tree/main) | [`fetch_option_chain.py`](https://github.com/ArturSepp/GoalBasedAllocation/blob/main/papers/kospi_volatility_fit_jun2026/replication/fetch_option_chain.py) |
+| [The Science and Practice of Trend-Following Systems](https://github.com/ArturSepp/TrendFollowingSystems/blob/main/papers/tf_systems/README.md) — Sepp and Lucic | [TrendFollowingSystems](https://github.com/ArturSepp/TrendFollowingSystems/tree/main) | [`reproduce_all_figures.py`](https://github.com/ArturSepp/TrendFollowingSystems/blob/main/papers/tf_systems/replication/reproduce_all_figures.py) |
 
 ## Overview
 
@@ -169,7 +209,7 @@ public function and the exact pandas shapes it returns.
 | | `fetch_vol_surface()` | Implied vol surface for one date: tenor rows × moneyness columns |
 | | `fetch_option_chain()` | Listed option chain for one expiry, trimmed to a strike window or explicit grid |
 | | `recover_option_forward()` | Implied forward (and rate) from put-call parity |
-| | `run()` | Fetch a chain and recover the forward/rate in one call → `OptionChainResult` |
+| | `fetch_option_chain_snapshot()` | Fetch a chain and recover the forward and rate in one `OptionChainResult` |
 | | `fetch_futures_contract_table()` | Contract specs, carry, timestamps |
 | | `fetch_active_futures()` | Front + second month price series with retry logic |
 | Fixed income | `fetch_bonds_info()` | Bond analytics by ISIN (with optional date override) |
@@ -180,7 +220,10 @@ public function and the exact pandas shapes it returns.
 | Futures utilities | `instrument_to_active_ticker()` | `'ES1 Index'` + `num=3` → `'ES3 Index'` |
 | | `contract_to_instrument()` | `'ES1 Index'` → `'ES'` (strip generic number) |
 | Low-level wrappers | `bdp()`, `bdh()`, `bds()` | Bloomberg Data Point, Data History and Data Set requests |
+| | `diagnose_terminal()` | Status code for one scalar request, with a redacted report |
 | | `disconnect()` | Explicitly stop the shared blpapi session (also runs at interpreter exit via `atexit`) |
+
+`run` is the earlier name of `fetch_option_chain_snapshot` and stays exported.
 
 Configuration constants: `DEFAULT_START_DATE` (`01Jan1959`, historical data) and
 `VOLS_START_DATE` (`03Jan2005`, volatility data); `FX_DICT` with 19 major pairs; the
@@ -200,8 +243,8 @@ python examples/quickstart_no_terminal.py
 It checks the public API on a synthetic option chain and prints
 `Bloomberg connection: NOT TESTED`. It makes no live request and writes no data.
 See [first success without a Terminal](https://bloombergfetch.readthedocs.io/en/latest/first_success.html)
-for the complete script and expected evidence. On an entitled Bloomberg machine, the first live
-request is one call:
+for the complete script and expected evidence. On an entitled Bloomberg machine, run
+`python -m bbg_fetch` before your first data request. Then request a price history.
 
 ```python
 import pandas as pd
@@ -279,11 +322,12 @@ surface = fetch_vol_surface(ticker='SPX Index', value_date=pd.Timestamp('2026-07
 
 ```python
 import numpy as np
-from bbg_fetch import (fetch_option_chain, recover_option_forward, run,
+from bbg_fetch import (fetch_option_chain, recover_option_forward, fetch_option_chain_snapshot,
                        OptionPriceSource, OptionChainResult)
 
 # One expiry, trimmed to a strike window around the money (bounds the per-option bdp count)
-chain = fetch_option_chain(underlying='KOSPI2 Index', expiry='20260910',
+chain = fetch_option_chain(underlying='KOSPI2 Index',
+                           expiry='20260910',  # replace with a currently listed expiry
                            num_strikes_per_side=20)
 
 # Implied forward from put-call parity: C(K) - P(K) = exp(-r T) (F - K)
@@ -294,13 +338,16 @@ params = recover_option_forward(chain, spot=1055.58, year_fraction=48 / 365,
 
 # One call end to end: fetch the chain, infer spot and year fraction from it, recover
 # the forward and rate, and return an OptionChainResult snapshot
-result = run(underlying='KOSPI2 Index', expiry='20260910',
-             strike_grid=np.linspace(700, 1400, 15))
+result = fetch_option_chain_snapshot(
+    underlying='KOSPI2 Index',
+    expiry='20260910',  # replace with a currently listed expiry
+    strike_grid=np.linspace(700, 1400, 15),
+)
 result.forward, result.rate, result.spot, result.year_fraction
 
 # Persist the snapshot to one self-contained CSV and read it back
-result.to_csv('kospi2_20260910.csv')
-result = OptionChainResult.read_csv('kospi2_20260910.csv')
+result.to_csv('kospi2_chain.csv')
+result = OptionChainResult.read_csv('kospi2_chain.csv')
 ```
 
 **Futures contract table with carry**
@@ -351,7 +398,7 @@ bond_data = fetch_bonds_info(
 ```
 
 Fundamentals, balance-sheet and credit metrics, current market prices and FX rates, active
-futures series, futures ticker utilities, CDS spreads, bond-to-issuer ISIN mapping, dividend
+futures series, futures ticker utilities, CDS tickers, bond-to-issuer ISIN mapping, dividend
 history and yields, ISIN-to-ticker resolution and the direct `bdp`/`bdh`/`bds` calls are
 documented function by function in the
 [API reference](https://bloombergfetch.readthedocs.io/en/latest/api.html); the
@@ -367,9 +414,9 @@ entitled Bloomberg Terminal:
 - [`examples/quickstart_no_terminal.py`](examples/quickstart_no_terminal.py) verifies the
   installed API against deterministic synthetic data; it does not test a Bloomberg connection
   and is exercised against the built wheel from outside the checkout in CI.
-- [`examples/diagnose_terminal.py`](examples/diagnose_terminal.py) makes one scalar request on an
-  entitled machine and reports only success state, dimensions, and schema; select a different
-  request with `--ticker` and `--field`. The live diagnostic never runs in CI.
+- `python -m bbg_fetch` checks one scalar request. Select a different request with
+  `--ticker` and `--field`. [`examples/diagnose_terminal.py`](examples/diagnose_terminal.py)
+  runs the same diagnostic with the defaults. The live diagnostic never runs in CI.
 - [`examples/fetch_core_data.py`](examples/fetch_core_data.py), [`examples/fetch_div_history.py`](examples/fetch_div_history.py)
   and [`examples/fetch_option_chain.py`](examples/fetch_option_chain.py) cover the high-level
   price, reference, volatility, futures, fixed-income and constituent fetchers, trailing dividend

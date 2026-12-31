@@ -50,6 +50,8 @@ def test_required_documentation_pages_and_single_source_example_exist(monkeypatc
     assert "python examples/diagnose_terminal.py" in install_guide
     assert "bbg_fetch.bdp(" not in install_guide
     readme = _read("README.md")
+    assert "python -m bbg_fetch" in readme
+    assert "### Research using bbg-fetch" in readme
     for example in ("quickstart_no_terminal.py", "diagnose_terminal.py"):
         assert f"examples/{example}" in readme
     monkeypatch.delenv("READTHEDOCS_CANONICAL_URL", raising=False)

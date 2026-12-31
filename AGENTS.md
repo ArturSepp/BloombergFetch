@@ -158,6 +158,8 @@ not authorise adding those dependencies to core or importing them at package roo
 src/bbg_fetch/
   core.py         public fetch functions returning DataFrames
   option_chain.py option-chain fetching and parity recovery
+  diagnostics.py  redacted single-request terminal diagnostic
+  __main__.py     command-line interface for the diagnostic
   _blp_api.py     direct blpapi session handling (private)
   tests/          live-Bloomberg pytest modules (*_test.py)
   run_local/      source-checkout development runners (*_run.py; no __init__.py)
@@ -173,6 +175,7 @@ uv sync --locked --group test
 uv pip install --python "$UV_PROJECT_ENVIRONMENT" --index-url=https://blpapi.bloomberg.com/repository/releases/python/simple blpapi
 uv run --no-sync pytest                    # terminal-free tests only, as CI runs them
 uv run --locked --only-group lint ruff check src/bbg_fetch tests examples
+python -m bbg_fetch                       # one live request, no market value printed
 ```
 
 Supported Python is >= 3.10; CI runs Linux 3.10–3.14 plus Windows and macOS 3.12.
@@ -198,9 +201,11 @@ Supported Python is >= 3.10; CI runs Linux 3.10–3.14 plus Windows and macOS 3.
     consumer imports this package, and this package imports nothing from the stack. Analytics on
     fetched data belong in the consumer, not here.
   - `ICN` pins `import numpy as np` and `import pandas as pd`.
-- Public functions return pandas objects with a `DatetimeIndex`; Bloomberg field names
-  are passed through rather than renamed, so callers can match them to the terminal.
-- `blpapi` access is confined to `_blp_api.py`. Public API lives in `core.py`.
+- Use NumPy-style public docstrings. `tests/test_public_api_contract.py` checks that
+  documented parameters match the signatures and that return values are documented.
+- `bdp` and `bds` lower-case field names and replace spaces and hyphens with underscores.
+  `bdh` keeps the caller's spelling in its two-level columns.
+- `blpapi` access is confined to `_blp_api.py`. The public API is `bbg_fetch.__all__`.
 
 ## Constraints — do not do these
 
@@ -211,7 +216,10 @@ Supported Python is >= 3.10; CI runs Linux 3.10–3.14 plus Windows and macOS 3.
   strong justification — `xbbg` was deliberately removed in favour of direct `blpapi`.
 - Do not commit fetched Bloomberg data, credentials, or terminal output. Bloomberg data
   is licensed and must not enter the repository.
-- Do not hardcode tickers, field names, or entitlement assumptions into library code.
+- Do not add a security default to a library function. The fifteen existing defaults stay.
+  The command-line defaults of `python -m bbg_fetch` are the one place a new default is
+  allowed. Do not hardcode field names or entitlement assumptions outside the documented
+  field mappings.
 
 <!-- ===== SHARED AGENT CORE (standalone variant) — begin =====
      Generated from SHARED_AGENT_CORE.md in the maintainer's project knowledge. Do not hand-edit

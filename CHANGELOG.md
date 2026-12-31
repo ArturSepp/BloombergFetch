@@ -16,6 +16,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The README and examples now use `fetch_option_chain_snapshot` and explain
+  `diagnose_terminal`. The README links to the research scripts that use Bloomberg inputs.
 - The guides explain when to use `bdp`, `bdh`, `bds` and the high-level
   fetchers, their defaults and missing-data behaviour, and `python -m bbg_fetch`.
 - Documented public parameters and return types, including request overrides,

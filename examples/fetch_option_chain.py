@@ -1,8 +1,8 @@
 """BLOOMBERG TERMINAL REQUIRED: fetch an option chain and recover its forward.
 
-Run on the Bloomberg machine. bbg_fetch.option_chain.run() does the work — fetch the
-chain, infer spot and the year fraction from it, recover the parity forward and rate —
-and returns an OptionChainResult. Pass a currently listed expiry on the command line.
+Run on the Bloomberg machine. bbg_fetch.fetch_option_chain_snapshot() fetches the
+chain, infers spot and the year fraction, and recovers the parity forward and rate
+in an OptionChainResult. Pass a currently listed expiry on the command line.
 """
 
 import argparse
@@ -10,7 +10,7 @@ from enum import Enum
 
 import numpy as np
 
-from bbg_fetch import OptionPriceSource, run
+from bbg_fetch import OptionPriceSource, fetch_option_chain_snapshot
 
 
 class Locals(Enum):
@@ -36,7 +36,7 @@ def run_local(local: Locals) -> None:
         raise NotImplementedError(f"unsupported local: {local}")
     args = _parse_args()
     strike_grid = np.linspace(args.strike_min, args.strike_max, args.num_strikes)
-    result = run(
+    result = fetch_option_chain_snapshot(
         underlying=args.underlying,
         expiry=args.expiry,
         strike_grid=strike_grid,

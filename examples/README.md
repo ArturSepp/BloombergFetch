@@ -37,16 +37,17 @@ entitlements. These are local diagnostics and are never run by CI.
 
 | Script | Purpose | How to select the request |
 |---|---|---|
-| `diagnose_terminal.py` | One scalar request with redacted status, dimensions, schema, and failure category | Pass `--ticker` and `--field` |
+| `diagnose_terminal.py` | Runs the packaged diagnostic with its default request | Use `python -m bbg_fetch --ticker … --field …` to select another request |
 | `fetch_core_data.py` | High-level price, reference, volatility, futures, fixed-income, and constituent fetchers | Select a `Locals` member in the `__main__` call |
 | `fetch_div_history.py` | Trailing dividend yield for one instrument | Edit `tickers` in `run_local()` |
 | `fetch_option_chain.py` | Option-chain fetch and put-call-parity recovery | Pass a current listed expiry with `--expiry YYYYMMDD` |
 
-For example:
+The packaged diagnostic and `fetch_option_chain_snapshot` require `bbg-fetch` 3.3.0 or later.
 
 ```bash
+python -m bbg_fetch
+python -m bbg_fetch --ticker "IBM US Equity" --field "SECURITY_NAME"
 python examples/diagnose_terminal.py
-python examples/diagnose_terminal.py --ticker "IBM US Equity" --field "SECURITY_NAME"
 python examples/fetch_option_chain.py --expiry 20261231
 ```
 
